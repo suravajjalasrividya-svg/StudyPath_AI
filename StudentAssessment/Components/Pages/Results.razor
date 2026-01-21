@@ -1,0 +1,253 @@
+@page "/results"
+@inject NavigationManager Navigation
+@inject AssessmentService AssessmentService
+@inject AssessmentState AssessmentState
+
+<PageTitle>Results - StudyPath AI</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    @if (_isLoading)
+    {
+        <MudPaper Class="pa-6 text-center" Elevation="2">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+            <MudText Typo="Typo.body1" Class="mt-4">Loading results...</MudText>
+        </MudPaper>
+    }
+    else if (_result == null)
+    {
+        <MudAlert Severity="Severity.Warning">
+            No results found. Please <MudLink Href="/create-assessment">create an assessment</MudLink> first.
+        </MudAlert>
+    }
+    else
+    {
+        <MudGrid>
+            <MudItem xs="12">
+                <MudPaper Class="pa-6" Elevation="2">
+                    <MudGrid>
+                        <MudItem xs="12" md="8">
+                            <MudText Typo="Typo.h4">Assessment Results</MudText>
+                            <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
+                                @_result.StudentName | @GetGradeDisplayName(_result.Grade) | @_result.Subject
+                            </MudText>
+                        </MudItem>
+                        <MudItem xs="12" md="4" Class="d-flex justify-end align-center">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                       Href="/create-assessment" StartIcon="@Icons.Material.Filled.Add">
+                                New Assessment
+                            </MudButton>
+                        </MudItem>
+                    </MudGrid>
+                </MudPaper>
+            </MudItem>
+
+            <!-- Score Overview -->
+            <MudItem xs="12" md="4">
+                <MudPaper Class="pa-6 text-center" Elevation="2" Style="height: 100%;">
+                    <MudText Typo="Typo.h6" GutterBottom="true">Overall Score</MudText>
+                    <MudProgressCircular Color="@GetScoreColor(_result.ScorePercentage)"
+                                          Size="Size.Large" Value="@_result.ScorePercentage" />
+                    <MudText Typo="Typo.h4" Class="mt-4">@_result.ScorePercentage%</MudText>
+                    <MudText Typo="Typo.body1" Class="mt-2">
+                        @_result.CorrectAnswers / @_result.TotalQuestions correct
+                    </MudText>
+                    <MudChip T="string" Color="@GetScoreColor(_result.ScorePercentage)" Class="mt-2">
+                        @_result.PerformanceLevel
+                    </MudChip>
+                </MudPaper>
+            </MudItem>
+
+            <!-- Question Results -->
+            <MudItem xs="12" md="8">
+                <MudPaper Class="pa-6" Elevation="2">
+                    <MudText Typo="Typo.h6" GutterBottom="true">Question Breakdown</MudText>
+                    <MudSimpleTable Hover="true" Dense="true" Striped="true">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Question</th>
+                                <th>Your Answer</th>
+                                <th>Correct Answer</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int questionNumber = 1; }
+                            @foreach (var q in _result.Questions)
+                            {
+                                <tr>
+                                    <td>@(questionNumber++)</td>
+                                    <td>@TruncateText(q.QuestionText, 40)</td>
+                                    <td>@(string.IsNullOrEmpty(q.StudentAnswer) ? "-" : q.StudentAnswer)</td>
+                                    <td>@q.CorrectAnswer</td>
+                                    <td>
+                                        @if (q.IsCorrect)
+                                        {
+                                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                                        }
+                                        else
+                                        {
+                                            <MudIcon Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Size="Size.Small" />
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </MudPaper>
+            </MudItem>
+
+            <!-- Weak Areas -->
+            @if (_result.WeakAreas.Any())
+            {
+                <MudItem xs="12">
+                    <MudPaper Class="pa-6" Elevation="2">
+                        <MudText Typo="Typo.h6" GutterBottom="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Class="mr-2" />
+                            Areas Needing Improvement
+                        </MudText>
+                        <MudGrid>
+                            @foreach (var area in _result.WeakAreas)
+                            {
+                                <MudItem xs="12" md="6" lg="4">
+                                    <MudCard Outlined="true">
+                                        <MudCardHeader>
+                                            <CardHeaderContent>
+                                                <MudText Typo="Typo.subtitle1">@area.Topic</MudText>
+                                            </CardHeaderContent>
+                                            <CardHeaderActions>
+                                                <MudChip T="string" Color="@GetScoreColor(area.Percentage)" Size="Size.Small">
+                                                    @area.Percentage%
+                                                </MudChip>
+                                            </CardHeaderActions>
+                                        </MudCardHeader>
+                                        <MudCardContent>
+                                            <MudProgressLinear Color="@GetScoreColor(area.Percentage)"
+                                                               Value="@area.Percentage" Class="mb-2" />
+                                            <MudText Typo="Typo.body2">
+                                                @area.CorrectAnswers / @area.TotalQuestions correct
+                                            </MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+                                                @area.Suggestion
+                                            </MudText>
+                                        </MudCardContent>
+                                    </MudCard>
+                                </MudItem>
+                            }
+                        </MudGrid>
+                    </MudPaper>
+                </MudItem>
+            }
+
+            <!-- Recommendations -->
+            @if (_result.Recommendations.Any())
+            {
+                <MudItem xs="12">
+                    <MudPaper Class="pa-6" Elevation="2">
+                        <MudText Typo="Typo.h6" GutterBottom="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Recommend" Color="Color.Primary" Class="mr-2" />
+                            Recommended Learning Resources
+                        </MudText>
+                        <MudGrid>
+                            @foreach (var resource in _result.Recommendations)
+                            {
+                                <MudItem xs="12" md="6" lg="4">
+                                    <MudCard Elevation="1" Class="mud-height-full">
+                                        <MudCardHeader>
+                                            <CardHeaderAvatar>
+                                                <MudIcon Icon="@GetResourceIcon(resource.Type)"
+                                                         Color="@GetResourceColor(resource.Source)" />
+                                            </CardHeaderAvatar>
+                                            <CardHeaderContent>
+                                                <MudText Typo="Typo.subtitle2">@resource.Title</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                    @resource.Source
+                                                </MudText>
+                                            </CardHeaderContent>
+                                        </MudCardHeader>
+                                        <MudCardContent>
+                                            <MudText Typo="Typo.body2">@resource.Description</MudText>
+                                            <MudChipSet T="string" Class="mt-2">
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Info">@resource.Topic</MudChip>
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Default">@resource.Type</MudChip>
+                                            </MudChipSet>
+                                        </MudCardContent>
+                                        <MudCardActions>
+                                            <MudButton Variant="Variant.Text" Color="Color.Primary"
+                                                       Href="@resource.Url" Target="_blank"
+                                                       EndIcon="@Icons.Material.Filled.OpenInNew">
+                                                Open Resource
+                                            </MudButton>
+                                        </MudCardActions>
+                                    </MudCard>
+                                </MudItem>
+                            }
+                        </MudGrid>
+                    </MudPaper>
+                </MudItem>
+            }
+            else
+            {
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Success" Icon="@Icons.Material.Filled.EmojiEvents">
+                        Excellent work! No weak areas identified. Keep up the great performance!
+                    </MudAlert>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    private AssessmentResult? _result;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AssessmentState.CurrentAssessmentId.HasValue)
+        {
+            _result = await AssessmentService.GetResultAsync(AssessmentState.CurrentAssessmentId.Value);
+        }
+        _isLoading = false;
+    }
+
+    private string GetGradeDisplayName(GradeLevel grade) => grade switch
+    {
+        GradeLevel.Kindergarten => "Kindergarten",
+        _ => $"Grade {(int)grade}"
+    };
+
+    private Color GetScoreColor(double percentage) => percentage switch
+    {
+        >= 90 => Color.Success,
+        >= 70 => Color.Info,
+        >= 50 => Color.Warning,
+        _ => Color.Error
+    };
+
+    private string TruncateText(string text, int maxLength) =>
+        text.Length <= maxLength ? text : text[..maxLength] + "...";
+
+    private string GetResourceIcon(string type) => type switch
+    {
+        "Video" => Icons.Material.Filled.OndemandVideo,
+        "Interactive" => Icons.Material.Filled.TouchApp,
+        "Practice" => Icons.Material.Filled.Assignment,
+        "Article" => Icons.Material.Filled.Article,
+        "Game" => Icons.Material.Filled.SportsEsports,
+        "Reading" => Icons.Material.Filled.MenuBook,
+        _ => Icons.Material.Filled.School
+    };
+
+    private Color GetResourceColor(string source) => source switch
+    {
+        "Khan Academy" => Color.Success,
+        "YouTube" => Color.Error,
+        "IXL" => Color.Primary,
+        "Prodigy" => Color.Warning,
+        "ReadWorks" => Color.Info,
+        "Starfall" => Color.Secondary,
+        "SpellingCity" => Color.Tertiary,
+        _ => Color.Default
+    };
+}

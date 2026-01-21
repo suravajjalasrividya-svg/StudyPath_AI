@@ -1,0 +1,97 @@
+@page "/"
+
+<PageTitle>StudyPath AI - Student Assessment</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
+    <MudText Typo="Typo.h3" Align="Align.Center" GutterBottom="true">
+        Welcome to StudyPath AI
+    </MudText>
+    <MudText Typo="Typo.h6" Align="Align.Center" Color="Color.Secondary" Class="mb-8">
+        Personalized Learning Assessments for K-5 Students
+    </MudText>
+
+    <MudGrid Justify="Justify.Center" Class="mt-8">
+        <MudItem xs="12" sm="6" md="4">
+            <MudCard Elevation="3" Class="mud-height-full">
+                <MudCardHeader>
+                    <CardHeaderAvatar>
+                        <MudIcon Icon="@Icons.Material.Filled.Quiz" Color="Color.Primary" Size="Size.Large" />
+                    </CardHeaderAvatar>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">Create Assessment</MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText>Create a new Math or ELA assessment by adding questions for your students.</MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/create-assessment" FullWidth="true">
+                        Get Started
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="4">
+            <MudCard Elevation="3" Class="mud-height-full">
+                <MudCardHeader>
+                    <CardHeaderAvatar>
+                        <MudIcon Icon="@Icons.Material.Filled.School" Color="Color.Success" Size="Size.Large" />
+                    </CardHeaderAvatar>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">For Grades K-5</MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText>Tailored assessments for elementary students from Kindergarten through 5th grade.</MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudChipSet T="string">
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small">Math</MudChip>
+                        <MudChip T="string" Color="Color.Warning" Size="Size.Small">ELA</MudChip>
+                    </MudChipSet>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="4">
+            <MudCard Elevation="3" Class="mud-height-full">
+                <MudCardHeader>
+                    <CardHeaderAvatar>
+                        <MudIcon Icon="@Icons.Material.Filled.Recommend" Color="Color.Warning" Size="Size.Large" />
+                    </CardHeaderAvatar>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">Smart Recommendations</MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText>Get personalized learning resources from Khan Academy, YouTube, and more.</MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudChipSet T="string">
+                        <MudChip T="string" Color="Color.Secondary" Size="Size.Small">Khan Academy</MudChip>
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">YouTube</MudChip>
+                    </MudChipSet>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="pa-6 mt-8" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">How It Works</MudText>
+        <MudTimeline TimelinePosition="TimelinePosition.Start">
+            <MudTimelineItem Color="Color.Primary" Size="Size.Medium">
+                <MudText Typo="Typo.subtitle1"><b>Step 1:</b> Create an assessment with Math or ELA questions</MudText>
+            </MudTimelineItem>
+            <MudTimelineItem Color="Color.Secondary" Size="Size.Medium">
+                <MudText Typo="Typo.subtitle1"><b>Step 2:</b> Student takes the assessment</MudText>
+            </MudTimelineItem>
+            <MudTimelineItem Color="Color.Success" Size="Size.Medium">
+                <MudText Typo="Typo.subtitle1"><b>Step 3:</b> Review results and identify weak areas</MudText>
+            </MudTimelineItem>
+            <MudTimelineItem Color="Color.Warning" Size="Size.Medium">
+                <MudText Typo="Typo.subtitle1"><b>Step 4:</b> Get personalized learning recommendations</MudText>
+            </MudTimelineItem>
+        </MudTimeline>
+    </MudPaper>
+</MudContainer>

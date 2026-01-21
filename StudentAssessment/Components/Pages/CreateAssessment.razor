@@ -1,0 +1,263 @@
+@page "/create-assessment"
+@using StudentAssessment.Data.Repositories
+@inject NavigationManager Navigation
+@inject AssessmentService AssessmentService
+@inject AssessmentState AssessmentState
+@inject ISnackbar Snackbar
+@inject IStudentRepository StudentRepository
+@inject IQuestionBankRepository QuestionBankRepository
+
+<PageTitle>Create Assessment - StudyPath AI</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    <MudText Typo="Typo.h4" GutterBottom="true">Create New Assessment</MudText>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_errorMessage</MudAlert>
+    }
+
+    @if (_isLoadingData)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        <MudPaper Class="pa-6" Elevation="2">
+            <MudGrid>
+                <MudItem xs="12" md="4">
+                    <MudSelect T="int?" Value="_selectedStudentId" ValueChanged="OnStudentChanged" Label="Select Student"
+                               Variant="Variant.Outlined" Required="true" AnchorOrigin="Origin.BottomCenter">
+                        <MudSelectItem T="int?" Value="@((int?)null)">-- Select a Student --</MudSelectItem>
+                        @foreach (var student in _students)
+                        {
+                            <MudSelectItem T="int?" Value="@student.Id">@student.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudTextField Value="@GetGradeDisplayName(_selectedGrade)" Label="Grade Level" Variant="Variant.Outlined" ReadOnly="true" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudSelect @bind-Value="_selectedSubject" Label="Subject" Variant="Variant.Outlined" Required="true"
+                               T="Subject" AnchorOrigin="Origin.BottomCenter">
+                        @foreach (Subject subject in Enum.GetValues<Subject>())
+                        {
+                            <MudSelectItem T="Subject" Value="@subject">@subject</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            @if (_selectedStudentId.HasValue)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadQuestions" Class="mt-4"
+                           Disabled="@_isLoadingQuestions">
+                    @if (_isLoadingQuestions)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Load Questions
+                </MudButton>
+            }
+        </MudPaper>
+
+        @if (_availableQuestions.Any())
+        {
+            <MudPaper Class="pa-6 mt-4" Elevation="2">
+                <MudText Typo="Typo.h6" GutterBottom="true">Select Questions from Question Bank</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-4">
+                    Showing @_availableQuestions.Count questions for @_selectedSubject - @GetGradeDisplayName(_selectedGrade)
+                </MudText>
+
+                <MudTable Items="@_availableQuestions" Hover="true" Striped="true" Dense="true" MultiSelection="true"
+                          @bind-SelectedItems="_selectedQuestions">
+                    <HeaderContent>
+                        <MudTh>Question</MudTh>
+                        <MudTh>Answer</MudTh>
+                        <MudTh>Topic</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Question">@context.QuestionText</MudTd>
+                        <MudTd DataLabel="Answer">@context.CorrectAnswer</MudTd>
+                        <MudTd DataLabel="Topic">
+                            <MudChip T="string" Color="Color.Info" Size="Size.Small">@context.Topic</MudChip>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        }
+
+        @if (_selectedQuestions.Any())
+        {
+            <MudPaper Class="pa-6 mt-4" Elevation="2">
+                <MudText Typo="Typo.h6" GutterBottom="true">Selected Questions (@_selectedQuestions.Count)</MudText>
+
+                <MudDivider Class="my-4" />
+
+                <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="StartAssessment"
+                           Disabled="@(!CanStartAssessment() || _isLoading)" StartIcon="@Icons.Material.Filled.PlayArrow" Size="Size.Large">
+                    @if (_isLoading)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        <span>Creating...</span>
+                    }
+                    else
+                    {
+                        <span>Start Assessment</span>
+                    }
+                </MudButton>
+            </MudPaper>
+        }
+    }
+</MudContainer>
+
+@code {
+    private List<StudentEntity> _students = new();
+    private List<QuestionBankEntity> _availableQuestions = new();
+    private HashSet<QuestionBankEntity> _selectedQuestions = new();
+
+    private int? _selectedStudentId;
+    private GradeLevel _selectedGrade = GradeLevel.Grade1;
+    private Subject _selectedSubject = Subject.Math;
+
+    private bool _isLoadingData = true;
+    private bool _isLoadingQuestions = false;
+    private bool _isLoading = false;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStudents();
+    }
+
+    private async Task LoadStudents()
+    {
+        try
+        {
+            _isLoadingData = true;
+            var students = await StudentRepository.GetAllAsync();
+            _students = students.ToList();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error loading students: {ex.Message}";
+        }
+        finally
+        {
+            _isLoadingData = false;
+        }
+    }
+
+    private void OnStudentChanged(int? studentId)
+    {
+        _selectedStudentId = studentId;
+        _availableQuestions.Clear();
+        _selectedQuestions.Clear();
+
+        if (studentId.HasValue)
+        {
+            var student = _students.FirstOrDefault(s => s.Id == studentId.Value);
+            if (student != null)
+            {
+                _selectedGrade = (GradeLevel)student.Grade;
+            }
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadQuestions()
+    {
+        if (!_selectedStudentId.HasValue) return;
+
+        try
+        {
+            _isLoadingQuestions = true;
+            _selectedQuestions.Clear();
+
+            // Get the selected student's grade
+            var student = _students.FirstOrDefault(s => s.Id == _selectedStudentId.Value);
+            if (student != null)
+            {
+                _selectedGrade = (GradeLevel)student.Grade;
+            }
+
+            // Load questions for this subject and grade
+            var questions = await QuestionBankRepository.GetBySubjectAndGradeAsync(_selectedSubject, _selectedGrade);
+            _availableQuestions = questions.ToList();
+
+            if (!_availableQuestions.Any())
+            {
+                Snackbar.Add($"No questions found for {_selectedSubject} - {GetGradeDisplayName(_selectedGrade)}", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error loading questions: {ex.Message}";
+            Snackbar.Add($"Error loading questions: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoadingQuestions = false;
+        }
+    }
+
+    private string GetGradeDisplayName(GradeLevel grade) => grade switch
+    {
+        GradeLevel.Kindergarten => "Kindergarten",
+        _ => $"Grade {(int)grade}"
+    };
+
+    private bool CanStartAssessment() =>
+        _selectedQuestions.Any() && _selectedStudentId.HasValue;
+
+    private async Task StartAssessment()
+    {
+        if (!CanStartAssessment() || _isLoading) return;
+
+        _isLoading = true;
+        _errorMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            var student = _students.FirstOrDefault(s => s.Id == _selectedStudentId.Value);
+            if (student == null)
+            {
+                _errorMessage = "Please select a student";
+                _isLoading = false;
+                return;
+            }
+
+            // Convert selected questions to QuestionItem list
+            var questions = _selectedQuestions.Select((q, index) => new QuestionItem
+            {
+                Id = index + 1,
+                QuestionText = q.QuestionText,
+                CorrectAnswer = q.CorrectAnswer,
+                Topic = q.Topic
+            }).ToList();
+
+            // Save to database
+            var assessmentId = await AssessmentService.CreateAssessmentAsync(
+                student.Name,
+                _selectedGrade,
+                _selectedSubject,
+                questions
+            );
+
+            // Store the assessment ID in state
+            AssessmentState.CurrentAssessmentId = assessmentId;
+
+            Snackbar.Add("Assessment created successfully!", Severity.Success);
+            Navigation.NavigateTo("/take-assessment");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error: {ex.Message}";
+            Snackbar.Add($"Error creating assessment: {ex.Message}", Severity.Error);
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

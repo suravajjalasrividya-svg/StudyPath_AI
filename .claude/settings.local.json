@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sqlcmd:*)",
+      "Bash(dotnet add:*)",
+      "Bash(dotnet build:*)",
+      "Bash(taskkill:*)",
+      "Bash(tasklist:*)",
+      "Bash(cmd.exe /c \"taskkill /F /PID 317068\")",
+      "Bash(powershell -Command \"Stop-Process -Id 317068 -Force\")",
+      "Bash(dotnet run)",
+      "Bash(powershell -Command \"Get-Process -Name StudentAssessment -ErrorAction SilentlyContinue | Stop-Process -Force\")",
+      "Bash(curl:*)",
+      "Bash(powershell -Command \"Get-Process -Name StudentAssessment -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Process -Name dotnet -ErrorAction SilentlyContinue | Where-Object {$_MainWindowTitle -like ''*StudentAssessment*''} | Stop-Process -Force\")",
+      "Bash(powershell:*)",
+      "Bash(ping:*)",
+      "Bash(start dotnet run)"
+    ]
+  }
+}
